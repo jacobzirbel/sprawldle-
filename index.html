@@ -7,9 +7,18 @@
   input { font: inherit; text-transform: lowercase; padding: .3em; }
   .pos { display: flex; gap: .4em; } .pos input { width: 100%; text-align: center; }
   small { color: #666; } #count { font-weight: bold; }
+  #code { width: 100%; font: 14px ui-monospace, monospace; background: #111; color: #eee; padding: .6em; box-sizing: border-box; tab-size: 2; }
+  #hardout { font-family: ui-monospace, monospace; columns: 9em; }
   #out { font-family: ui-monospace, monospace; columns: 6em; white-space: pre; }
 </style>
 <h1>Wordle strings</h1>
+<p><label><input type="checkbox" id="hard"> Hard mode (edit the script by hand)</label></p>
+<div id="hardbox" hidden>
+  <textarea id="code" spellcheck="false" rows="18"></textarea>
+  <p><button id="runbtn">Run</button> <button id="reset">Reset script</button> <small>Ctrl/⌘+Enter runs · edits are saved in this browser</small></p>
+  <pre id="hardout"></pre>
+</div>
+<div id="easy">
 <p><label>Letter pool (cross out grays)<br><input id="pool" value="abcdefghijklmnopqrstuvwxyz" style="width:100%"></label></p>
 <p>Positions<br><span class="pos">
   <input id="p0"><input id="p1"><input id="p2"><input id="p3"><input id="p4">
@@ -18,6 +27,7 @@
 <p><label>Must contain <input id="must"></label></p>
 <p id="count"></p>
 <div id="out"></div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const letters = s => s.toLowerCase().replace(/[^a-z]/g, '');
@@ -43,4 +53,36 @@ function run() {
 }
 document.querySelectorAll('input').forEach(el => el.addEventListener('input', run));
 run();
+
+const DEFAULT = `var possible = 'qwetuiopasfghjkmnvcxz'.split('');
+var impossibleFirst = 'aswvxpufhzcnqwtsgjkmnvcxz'.split('');
+var impossibleSecond = 'kaus'.split('');
+var impossibleThird = 'ersh'.split('');
+let n = 0;
+possible.filter(x => !impossibleFirst.includes(x)).forEach(a => {
+  possible.filter(x => !impossibleSecond.includes(x)).forEach(b => {
+    // possible.filter(x => !impossibleThird.includes(x)).forEach(c => {
+      const res = \`\${a}S\${b}AW\`.toUpperCase();
+      console.log(\`\${n++}. \${res}\`);
+    // });
+  });
+});
+console.log('done');`;
+const code = $('code');
+const store = { get() { try { return localStorage.getItem('hardScript'); } catch { } }, set(v) { try { localStorage.setItem('hardScript', v); } catch { } } };
+code.value = store.get() || DEFAULT;
+function runHard() {
+  store.set(code.value);
+  const lines = [], log = (...a) => lines.push(a.join(' '));
+  try { new Function('console', code.value)({ log, error: log, warn: log }); }
+  catch (e) { lines.push('ERROR: ' + e.message); }
+  $('hardout').textContent = lines.join('\n');
+}
+$('hard').addEventListener('change', e => { $('hardbox').hidden = !e.target.checked; $('easy').hidden = e.target.checked; if (e.target.checked) runHard(); });
+$('runbtn').addEventListener('click', runHard);
+$('reset').addEventListener('click', () => { code.value = DEFAULT; runHard(); });
+code.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runHard(); }
+  if (e.key === 'Tab') { e.preventDefault(); code.setRangeText('  ', code.selectionStart, code.selectionEnd, 'end'); }
+});
 </script>

@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wordle strings</title>
+<style>
+  body { font: 16px system-ui, sans-serif; max-width: 680px; margin: 2em auto; padding: 0 1em; }
+  input { font: inherit; text-transform: lowercase; padding: .3em; }
+  .pos { display: flex; gap: .4em; } .pos input { width: 100%; text-align: center; }
+  small { color: #666; } #count { font-weight: bold; }
+  #out { font-family: ui-monospace, monospace; columns: 6em; white-space: pre; }
+</style>
+<h1>Wordle strings</h1>
+<p><label>Letter pool (cross out grays)<br><input id="pool" value="abcdefghijklmnopqrstuvwxyz" style="width:100%"></label></p>
+<p>Positions<br><span class="pos">
+  <input id="p0"><input id="p1"><input id="p2"><input id="p3"><input id="p4">
+</span>
+<small>blank = whole pool · <b>a</b> = green · <b>abc</b> = only these · <b>^ab</b> = pool minus a,b (yellows, auto-added to "must contain")</small></p>
+<p><label>Must contain <input id="must"></label></p>
+<p id="count"></p>
+<div id="out"></div>
+<script>
+const $ = id => document.getElementById(id);
+const letters = s => s.toLowerCase().replace(/[^a-z]/g, '');
+const MAX = 200000;
+
+function run() {
+  const pool = [...new Set(letters($('pool').value))];
+  let must = letters($('must').value);
+  const sets = [0, 1, 2, 3, 4].map(i => {
+    const raw = $('p' + i).value.trim().toLowerCase(), v = letters(raw);
+    if (!v) return pool;
+    if (raw[0] === '^') { must += [...v].filter(c => !must.includes(c)).join(''); return pool.filter(c => !v.includes(c)); }
+    return [...new Set(v)];
+  });
+  const total = sets.reduce((n, s) => n * s.length, 1);
+  if (total > MAX) { $('count').textContent = `${total.toLocaleString()} combos — narrow it down (max ${MAX.toLocaleString()})`; $('out').textContent = ''; return; }
+  let words = [''];
+  for (const s of sets) words = words.flatMap(w => s.map(c => w + c));
+  const need = {}; for (const c of must) need[c] = (need[c] || 0) + 1;
+  words = words.filter(w => Object.entries(need).every(([c, n]) => w.split(c).length - 1 >= n));
+  $('count').textContent = `${words.length.toLocaleString()} strings`;
+  $('out').textContent = words.join('\n');
+}
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', run));
+run();
+</script>

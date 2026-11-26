@@ -14,6 +14,9 @@
 <p>Positions<br><span class="pos">
   <input id="p0"><input id="p1"><input id="p2"><input id="p3"><input id="p4">
 </span>
+Not here <small>(just removes letters from that spot — e.g. obvious junk like q, x, z)</small><br><span class="pos">
+  <input id="n0"><input id="n1"><input id="n2"><input id="n3"><input id="n4">
+</span>
 <small>blank = whole pool · <b>a</b> = green · <b>abc</b> = only these · <b>^ab</b> = pool minus a,b (yellows, auto-added to "must contain")</small></p>
 <p><label>Must contain <input id="must"></label></p>
 <p id="count"></p>
@@ -27,10 +30,12 @@ function run() {
   const pool = [...new Set(letters($('pool').value))];
   let must = letters($('must').value);
   const sets = [0, 1, 2, 3, 4].map(i => {
-    const raw = $('p' + i).value.trim().toLowerCase(), v = letters(raw);
-    if (!v) return pool;
-    if (raw[0] === '^') { must += [...v].filter(c => !must.includes(c)).join(''); return pool.filter(c => !v.includes(c)); }
-    return [...new Set(v)];
+    const raw = $('p' + i).value.trim().toLowerCase(), v = letters(raw), no = letters($('n' + i).value);
+    let set;
+    if (!v) set = pool;
+    else if (raw[0] === '^') { must += [...v].filter(c => !must.includes(c)).join(''); set = pool.filter(c => !v.includes(c)); }
+    else set = [...new Set(v)];
+    return set.filter(c => !no.includes(c));
   });
   const total = sets.reduce((n, s) => n * s.length, 1);
   if (total > MAX) { $('count').textContent = `${total.toLocaleString()} combos — narrow it down (max ${MAX.toLocaleString()})`; $('out').textContent = ''; return; }
